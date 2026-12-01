@@ -11,6 +11,8 @@
     ],
   },
   "files": [
+    { "kind": "folder", "path": "QuizRush", "target-membership": [ "TapFrenzy" ] },
+    { "kind": "folder", "path": "Home", "target-membership": [ "TapFrenzy" ] },
     { "kind": "folder", "path": "LightItUp", "target-membership": [ "TapFrenzy" ] },
     { "kind": "folder", "path": "TapFrenzy", "target-membership": [ "TapFrenzy" ] },
     {

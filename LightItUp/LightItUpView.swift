@@ -38,6 +38,7 @@ struct LightItUpView: View {
     // MARK: - Grid Layout
 
     private var columns: [GridItem] {
+
         let count = currentLevel.gridCount <= 4 ? 2 : 3
 
         return Array(
@@ -45,6 +46,8 @@ struct LightItUpView: View {
             count: count
         )
     }
+
+    // MARK: - Main Interface
 
     var body: some View {
 
@@ -58,7 +61,10 @@ struct LightItUpView: View {
 
             HStack {
 
-                statView(title: "SCORE", value: "\(score)")
+                statView(
+                    title: "SCORE",
+                    value: "\(score)"
+                )
 
                 Spacer()
 
@@ -69,9 +75,14 @@ struct LightItUpView: View {
 
                 Spacer()
 
-                statView(title: "LIVES", value: "\(lives)")
+                statView(
+                    title: "LIVES",
+                    value: "\(lives)"
+                )
             }
             .padding()
+
+            // Countdown
 
             Text(
                 "TIME: \(max(0, 60 - Int(elapsedTime))) seconds"
@@ -85,7 +96,9 @@ struct LightItUpView: View {
                 ForEach(cards) { card in
 
                     Button {
+
                         handleTap(card.id)
+
                     } label: {
 
                         RoundedRectangle(cornerRadius: 15)
@@ -96,6 +109,7 @@ struct LightItUpView: View {
                             )
                             .frame(height: 90)
                             .overlay {
+
                                 Image(systemName: "bolt.fill")
                                     .font(.largeTitle)
                                     .foregroundColor(
@@ -104,9 +118,7 @@ struct LightItUpView: View {
                                         : .white.opacity(0.5)
                                     )
                             }
-                            .scaleEffect(
-                                card.isLit ? 1.08 : 1.0
-                            )
+                            .scaleEffect(card.isLit ? 1.08 : 1.0)
                             .animation(
                                 .easeInOut(duration: 0.2),
                                 value: card.isLit
@@ -137,7 +149,9 @@ struct LightItUpView: View {
                         .foregroundColor(.secondary)
                 }
 
-                Button(gameOver ? "Play Again" : "Start Game") {
+                Button(
+                    gameOver ? "Play Again" : "Start Game"
+                ) {
                     startGame()
                 }
                 .font(.headline)
@@ -149,17 +163,39 @@ struct LightItUpView: View {
                 .padding(.horizontal)
             }
 
+            // High Score
+
             Text("HIGH SCORE: \(highScore)")
                 .font(.headline)
 
             Spacer()
         }
         .padding()
+
+        // MARK: Timer Update
+
         .onReceive(timer) { _ in
+
+            // Timer publishes on the main run loop, so update state directly.
+            // This avoids queuing stale timer callbacks behind newer ones.
             updateGame()
         }
-        .onAppear {
-            resetCards()
+
+        // MARK: Initial Setup
+
+        .task {
+
+            // Wait until the initial view update finishes.
+
+            await Task.yield()
+
+            guard !Task.isCancelled else {
+                return
+            }
+
+            if cards.isEmpty {
+                resetCards()
+            }
         }
     }
 
@@ -171,6 +207,7 @@ struct LightItUpView: View {
     ) -> some View {
 
         VStack {
+
             Text(title)
                 .font(.caption)
                 .foregroundColor(.secondary)
@@ -223,24 +260,28 @@ struct LightItUpView: View {
 
         elapsedTime = Date().timeIntervalSince(startTime)
 
-        // End after 60 seconds
+        // End after 60 seconds.
 
         if elapsedTime >= 60 {
             endGame()
             return
         }
 
-        // Change levels
+        // Change levels.
 
         let newLevel: Level
 
         switch elapsedTime {
+
         case 0..<15:
             newLevel = .L1
+
         case 15..<30:
             newLevel = .L2
+
         case 30..<45:
             newLevel = .L3
+
         default:
             newLevel = .L4
         }
@@ -257,7 +298,7 @@ struct LightItUpView: View {
             resetCards()
         }
 
-        // Check if player missed the lit card
+        // Check if player missed the lit card.
 
         if let deadline = litDeadline,
            Date() >= deadline {
@@ -265,6 +306,7 @@ struct LightItUpView: View {
             loseLife()
 
             if isPlaying {
+
                 nextSpawnTime =
                     elapsedTime + currentLevel.tickInterval
             }
@@ -272,7 +314,7 @@ struct LightItUpView: View {
             return
         }
 
-        // Light up a random card
+        // Light up a random card.
 
         if litCardID == nil &&
             elapsedTime >= nextSpawnTime {
@@ -285,9 +327,15 @@ struct LightItUpView: View {
 
     private func lightRandomCard() {
 
-        guard !cards.isEmpty else { return }
+        guard !cards.isEmpty else {
+            return
+        }
 
-        let randomID = cards.randomElement()!.id
+        guard let randomCard = cards.randomElement() else {
+            return
+        }
+
+        let randomID = randomCard.id
 
         litCardID = randomID
 
@@ -296,7 +344,9 @@ struct LightItUpView: View {
         )
 
         for index in cards.indices {
-            cards[index].isLit = cards[index].id == randomID
+
+            cards[index].isLit =
+                cards[index].id == randomID
         }
     }
 
@@ -304,11 +354,13 @@ struct LightItUpView: View {
 
     private func handleTap(_ id: Int) {
 
-        guard isPlaying else { return }
+        guard isPlaying else {
+            return
+        }
 
         if id == litCardID {
 
-            // Correct tap
+            // Correct tap.
 
             score += 1
 
@@ -324,15 +376,25 @@ struct LightItUpView: View {
 
         } else {
 
-            // Wrong tap
+            // Wrong tap.
 
             loseLife()
+
+            // Keep the normal spawn rhythm after an incorrect selection.
+            if isPlaying {
+                nextSpawnTime =
+                    elapsedTime + currentLevel.tickInterval
+            }
         }
     }
 
     // MARK: - Lose Life
 
     private func loseLife() {
+
+        guard isPlaying else {
+            return
+        }
 
         lives -= 1
 
@@ -352,6 +414,10 @@ struct LightItUpView: View {
 
     private func endGame() {
 
+        guard isPlaying else {
+            return
+        }
+
         isPlaying = false
         gameOver = true
 
@@ -363,4 +429,3 @@ struct LightItUpView: View {
         litDeadline = nil
     }
 }
-

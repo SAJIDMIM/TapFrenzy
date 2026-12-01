@@ -33,7 +33,7 @@ struct HomeView: View {
                 background
                     .ignoresSafeArea()
 
-                // Ambient lighting
+                // MARK: Ambient Lighting
 
                 Circle()
                     .fill(Color.blue.opacity(isDarkMode ? 0.20 : 0.10))
@@ -75,17 +75,25 @@ struct HomeView: View {
             }
             .toolbar(.hidden, for: .navigationBar)
             .preferredColorScheme(isDarkMode ? .dark : .light)
+
+            // MARK: Initial Animations
+
             .onAppear {
 
-                withAnimation(
-                    .easeInOut(duration: 5)
-                    .repeatForever(autoreverses: true)
-                ) {
-                    animate = true
-                }
+                DispatchQueue.main.async {
 
-                withAnimation(.spring(duration: 0.8).delay(0.15)) {
-                    showContent = true
+                    withAnimation(
+                        .easeInOut(duration: 5)
+                        .repeatForever(autoreverses: true)
+                    ) {
+                        animate = true
+                    }
+
+                    withAnimation(
+                        .spring(duration: 0.8).delay(0.15)
+                    ) {
+                        showContent = true
+                    }
                 }
             }
         }
@@ -101,6 +109,7 @@ struct HomeView: View {
             HStack(spacing: 11) {
 
                 ZStack {
+
                     RoundedRectangle(cornerRadius: 13)
                         .fill(
                             LinearGradient(
@@ -132,6 +141,8 @@ struct HomeView: View {
 
             Spacer()
 
+            // MARK: Dark / Light Mode Button
+
             Button {
 
                 withAnimation(.spring(duration: 0.4)) {
@@ -149,6 +160,7 @@ struct HomeView: View {
                     .background(.ultraThinMaterial)
                     .clipShape(Circle())
                     .overlay {
+
                         Circle()
                             .stroke(
                                 foreground.opacity(0.12),
@@ -163,7 +175,7 @@ struct HomeView: View {
         .padding(.bottom, 12)
     }
 
-    // MARK: Hero
+    // MARK: Hero Section
 
     private var heroSection: some View {
 
@@ -223,7 +235,7 @@ struct HomeView: View {
 
             Spacer()
 
-            Text("02 GAMES")
+            Text("03 GAMES")
                 .font(.system(size: 10, weight: .bold))
                 .tracking(1)
                 .foregroundColor(foreground.opacity(0.45))
@@ -235,6 +247,8 @@ struct HomeView: View {
     private var gameCards: some View {
 
         VStack(spacing: 18) {
+
+            // GAME 1: TAP FRENZY
 
             NavigationLink(destination: ContentView()) {
 
@@ -252,6 +266,8 @@ struct HomeView: View {
             }
             .buttonStyle(.plain)
 
+            // GAME 2: LIGHT IT UP
+
             NavigationLink(destination: LightItUpView()) {
 
                 ProfessionalGameCard(
@@ -262,6 +278,24 @@ struct HomeView: View {
                     colors: [
                         Color(red: 0.95, green: 0.48, blue: 0.12),
                         Color(red: 0.85, green: 0.20, blue: 0.35)
+                    ],
+                    isDarkMode: isDarkMode
+                )
+            }
+            .buttonStyle(.plain)
+
+            // GAME 3: QUIZ RUSH
+
+            NavigationLink(destination: QuizRushView()) {
+
+                ProfessionalGameCard(
+                    title: "Quiz Rush",
+                    subtitle: "Test knowledge. Beat the clock.",
+                    category: "QUIZ CHALLENGE",
+                    icon: "brain.head.profile",
+                    colors: [
+                        Color(red: 0.55, green: 0.25, blue: 0.95),
+                        Color(red: 0.35, green: 0.12, blue: 0.70)
                     ],
                     isDarkMode: isDarkMode
                 )
@@ -314,7 +348,6 @@ struct ProfessionalGameCard: View {
     let colors: [Color]
     let isDarkMode: Bool
 
-    @State private var isPressed = false
     @State private var animateGlow = false
 
     var body: some View {
@@ -379,6 +412,9 @@ struct ProfessionalGameCard: View {
         .padding(22)
         .frame(maxWidth: .infinity)
         .frame(height: 180)
+
+        // MARK: Gradient Background
+
         .background {
 
             RoundedRectangle(cornerRadius: 26)
@@ -390,6 +426,9 @@ struct ProfessionalGameCard: View {
                     )
                 )
         }
+
+        // MARK: Glowing Border
+
         .overlay {
 
             RoundedRectangle(cornerRadius: 26)
@@ -398,6 +437,9 @@ struct ProfessionalGameCard: View {
                     lineWidth: 1
                 )
         }
+
+        // MARK: Ambient Card Lighting
+
         .overlay(alignment: .topTrailing) {
 
             Circle()
@@ -407,19 +449,27 @@ struct ProfessionalGameCard: View {
                 .offset(x: 35, y: -55)
                 .allowsHitTesting(false)
         }
+
+        // MARK: Card Shadow
+
         .shadow(
             color: colors[0].opacity(animateGlow ? 0.35 : 0.15),
             radius: animateGlow ? 22 : 10,
             y: 10
         )
-        .scaleEffect(isPressed ? 0.97 : 1)
+
+        // MARK: Glow Animation
+
         .onAppear {
 
-            withAnimation(
-                .easeInOut(duration: 2.5)
-                .repeatForever(autoreverses: true)
-            ) {
-                animateGlow = true
+            DispatchQueue.main.async {
+
+                withAnimation(
+                    .easeInOut(duration: 2.5)
+                    .repeatForever(autoreverses: true)
+                ) {
+                    animateGlow = true
+                }
             }
         }
     }
