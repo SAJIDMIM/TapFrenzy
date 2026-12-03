@@ -1,476 +1,1098 @@
-
 import SwiftUI
-import Foundation
+import Combine
 
-// MARK: - Quiz Rush Screen
+// MARK: - Main Quiz Rush View
 
 struct QuizRushView: View {
 
+    // Receive the theme setting from HomeView.
     let isDarkMode: Bool
 
+    // Create and manage the quiz ViewModel.
     @StateObject private var viewModel = QuizViewModel()
 
-    // MARK: - Theme Colors
+    // Background animation.
+    @State private var animateBackground = false
+
+    // Timer publisher: sends an event every second.
+    private let quizTimer = Timer
+        .publish(every: 1, on: .main, in: .common)
+        .autoconnect()
+
+    // MARK: Theme colors
 
     private var backgroundColor: Color {
         isDarkMode
-        ? Color(red: 0.06, green: 0.07, blue: 0.15)
-        : Color(red: 0.96, green: 0.97, blue: 1.0)
+        ? Color(red: 0.025, green: 0.035, blue: 0.09)
+        : Color(red: 0.94, green: 0.96, blue: 1.0)
     }
 
-    private var primaryTextColor: Color {
-        isDarkMode ? .white : .black
+    private var primaryText: Color {
+        isDarkMode ? .white : Color(red: 0.08, green: 0.10, blue: 0.20)
     }
 
-    private var secondaryTextColor: Color {
-        isDarkMode ? .gray : .secondary
+    private var secondaryText: Color {
+        isDarkMode ? .white.opacity(0.65) : .black.opacity(0.55)
     }
 
-    private var cardBackgroundColor: Color {
-        isDarkMode
-        ? Color.white.opacity(0.08)
-        : Color.black.opacity(0.06)
-    }
+    private let neonBlue = Color(red: 0.20, green: 0.65, blue: 1.0)
+    private let neonPurple = Color(red: 0.65, green: 0.35, blue: 1.0)
+    private let neonPink = Color(red: 1.0, green: 0.25, blue: 0.65)
+    private let neonGreen = Color(red: 0.20, green: 0.95, blue: 0.65)
 
-    private var answerTextColor: Color {
-        isDarkMode ? .white : .black
-    }
+    // MARK: Body
 
     var body: some View {
 
         ZStack {
 
+            // Main background.
             backgroundColor
                 .ignoresSafeArea()
 
-            switch viewModel.viewState {
+            // Animated neon background.
+            animatedBackground
 
-            case .loading:
-                loadingView
+            // Display the correct screen.
+            Group {
 
-            case .failed(let message):
-                errorView(message)
+                switch viewModel.screenState {
 
-            case .loaded:
-                quizContent
+                case .setup:
+                    setupScreen
 
-            case .finished:
-                resultView
+                case .loading:
+                    loadingScreen
+
+                case .failed:
+                    errorScreen
+
+                case .playing:
+                    gameScreen
+
+                case .finished:
+                    resultScreen
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
+        }
+
+        // Keep the selected theme consistent with HomeView.
+        .preferredColorScheme(isDarkMode ? .dark : .light)
+
+        // Run the game timer while playing.
+        .onReceive(quizTimer) { _ in
+            viewModel.tick()
+        }
+
+        // Animate the background.
+        .onAppear {
+            withAnimation(
+                .easeInOut(duration: 4)
+                    .repeatForever(autoreverses: true)
+            ) {
+                animateBackground = true
             }
         }
-        .preferredColorScheme(isDarkMode ? .dark : .light)
-        .toolbar(.hidden, for: .navigationBar)
-        .task {
-            if viewModel.questions.isEmpty {
-                await viewModel.load()
+
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    // MARK: - Animated Background
+
+    private var animatedBackground: some View {
+
+        GeometryReader { geometry in
+
+            ZStack {
+
+                Circle()
+                    .fill(neonBlue.opacity(isDarkMode ? 0.16 : 0.12))
+                    .frame(width: 230, height: 230)
+                    .blur(radius: 65)
+                    .offset(
+                        x: animateBackground ? -120 : 100,
+                        y: animateBackground ? -250 : -100
+                    )
+
+                Circle()
+                    .fill(neonPurple.opacity(isDarkMode ? 0.18 : 0.12))
+                    .frame(width: 250, height: 250)
+                    .blur(radius: 75)
+                    .offset(
+                        x: animateBackground ? 130 : -100,
+                        y: animateBackground ? 230 : 100
+                    )
+
+                Circle()
+                    .fill(neonPink.opacity(0.08))
+                    .frame(width: 180, height: 180)
+                    .blur(radius: 65)
+                    .offset(
+                        x: animateBackground ? 120 : -100,
+                        y: geometry.size.height * 0.1
+                    )
             }
+            .frame(
+                width: geometry.size.width,
+                height: geometry.size.height
+            )
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+    }
+
+    // MARK: - Reusable Glass Card
+
+    private func glassCard<Content: View>(
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+
+        content()
+            .padding(20)
+            .background {
+
+                RoundedRectangle(cornerRadius: 26)
+                    .fill(.ultraThinMaterial)
+                    .overlay {
+
+                        RoundedRectangle(cornerRadius: 26)
+                            .stroke(
+                                isDarkMode
+                                ? Color.white.opacity(0.15)
+                                : Color.white.opacity(0.8),
+                                lineWidth: 1
+                            )
+                    }
+                    .shadow(
+                        color: neonBlue.opacity(0.12),
+                        radius: 18,
+                        y: 8
+                    )
+            }
+    }
+
+    // MARK: - Header
+
+    private var header: some View {
+
+        HStack {
+
+            VStack(alignment: .leading, spacing: 5) {
+
+                Text("QUIZ RUSH")
+                    .font(.system(size: 27, weight: .black, design: .rounded))
+                    .foregroundStyle(
+                        LinearGradient(
+                            colors: [neonBlue, neonPurple, neonPink],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
+
+                Text("Challenge your knowledge")
+                    .font(.caption)
+                    .foregroundColor(secondaryText)
+            }
+
+            Spacer()
+
+            Image(systemName: "brain.head.profile")
+                .font(.system(size: 27, weight: .bold))
+                .foregroundColor(neonBlue)
+                .padding(14)
+                .background(.ultraThinMaterial, in: Circle())
+                .overlay {
+                    Circle()
+                        .stroke(neonBlue.opacity(0.4), lineWidth: 1)
+                }
+                .shadow(color: neonBlue.opacity(0.3), radius: 12)
+        }
+    }
+
+    // MARK: - Setup Screen
+
+    private var setupScreen: some View {
+
+        ScrollView(showsIndicators: false) {
+
+            VStack(spacing: 25) {
+
+                header
+
+                // Main introduction card.
+                glassCard {
+
+                    VStack(spacing: 15) {
+
+                        Image(systemName: "bolt.circle.fill")
+                            .font(.system(size: 65))
+                            .symbolRenderingMode(.palette)
+                            .foregroundStyle(neonBlue, neonPurple)
+                            .shadow(color: neonBlue.opacity(0.5), radius: 15)
+
+                        Text("Ready for the Challenge?")
+                            .font(.system(size: 23, weight: .bold, design: .rounded))
+                            .foregroundColor(primaryText)
+                            .multilineTextAlignment(.center)
+
+                        Text("Answer 10 questions, build your streak and earn bonus points!")
+                            .font(.subheadline)
+                            .foregroundColor(secondaryText)
+                            .multilineTextAlignment(.center)
+
+                        HStack(spacing: 12) {
+
+                            infoPill(
+                                icon: "questionmark.circle.fill",
+                                title: "10 Questions"
+                            )
+
+                            infoPill(
+                                icon: "clock.fill",
+                                title: "60 Seconds Each"
+                            )
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+
+                // Category and difficulty selection.
+                glassCard {
+
+                    VStack(alignment: .leading, spacing: 20) {
+
+                        Text("CUSTOMIZE YOUR GAME")
+                            .font(.caption.weight(.heavy))
+                            .tracking(1.5)
+                            .foregroundColor(neonBlue)
+
+                        // Category picker.
+                        VStack(alignment: .leading, spacing: 8) {
+
+                            Label("Category", systemImage: "square.grid.2x2.fill")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundColor(primaryText)
+
+                            Picker(
+                                "Category",
+                                selection: $viewModel.selectedCategory
+                            ) {
+
+                                ForEach(QuizCategory.allCases) { category in
+
+                                    Text(category.title)
+                                        .tag(category)
+                                }
+                            }
+                            .pickerStyle(.menu)
+                            .tint(neonBlue)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(12)
+                            .background(
+                                isDarkMode
+                                ? Color.white.opacity(0.07)
+                                : Color.black.opacity(0.04),
+                                in: RoundedRectangle(cornerRadius: 14)
+                            )
+                        }
+
+                        // Difficulty picker.
+                        VStack(alignment: .leading, spacing: 8) {
+
+                            Label("Difficulty", systemImage: "chart.bar.fill")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundColor(primaryText)
+
+                            Picker(
+                                "Difficulty",
+                                selection: $viewModel.selectedDifficulty
+                            ) {
+
+                                ForEach(QuizDifficulty.allCases) { difficulty in
+
+                                    Text(difficulty.title)
+                                        .tag(difficulty)
+                                }
+                            }
+                            .pickerStyle(.segmented)
+                        }
+                    }
+                }
+
+                // Scoring information.
+                glassCard {
+
+                    VStack(alignment: .leading, spacing: 13) {
+
+                        Text("HOW TO SCORE")
+                            .font(.caption.weight(.heavy))
+                            .tracking(1.5)
+                            .foregroundColor(neonPurple)
+
+                        scoringRow(
+                            icon: "checkmark.circle.fill",
+                            title: "Correct answer",
+                            detail: "+10 points",
+                            color: neonGreen
+                        )
+
+                        scoringRow(
+                            icon: "bolt.fill",
+                            title: "Speed bonus",
+                            detail: "+2 for every second remaining",
+                            color: neonBlue
+                        )
+
+                        scoringRow(
+                            icon: "flame.fill",
+                            title: "Streak bonus",
+                            detail: "+5 for each consecutive correct answer after the first",
+                            color: neonPink
+                        )
+
+                        scoringRow(
+                            icon: "xmark.circle.fill",
+                            title: "Wrong answer",
+                            detail: "-5 points",
+                            color: .red
+                        )
+                    }
+                }
+
+                // Start button.
+                Button {
+                    viewModel.startQuiz()
+                } label: {
+
+                    HStack(spacing: 12) {
+
+                        Text("START QUIZ")
+
+                        Image(systemName: "arrow.right.circle.fill")
+                    }
+                    .font(.system(size: 17, weight: .heavy, design: .rounded))
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 19)
+                    .background(
+                        LinearGradient(
+                            colors: [neonBlue, neonPurple],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        ),
+                        in: RoundedRectangle(cornerRadius: 20)
+                    )
+                    .shadow(color: neonBlue.opacity(0.4), radius: 15, y: 8)
+                }
+                .buttonStyle(Quiz3DButtonStyle())
+
+                Spacer(minLength: 20)
+            }
+            .padding(.top, 10)
+        }
+    }
+
+    // MARK: - Small Information Pill
+
+    private func infoPill(
+        icon: String,
+        title: String
+    ) -> some View {
+
+        HStack(spacing: 6) {
+
+            Image(systemName: icon)
+                .foregroundColor(neonBlue)
+
+            Text(title)
+                .foregroundColor(primaryText)
+        }
+        .font(.caption.weight(.semibold))
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background(
+            isDarkMode
+            ? Color.white.opacity(0.07)
+            : Color.black.opacity(0.04),
+            in: Capsule()
+        )
+    }
+
+    // MARK: - Scoring Row
+
+    private func scoringRow(
+        icon: String,
+        title: String,
+        detail: String,
+        color: Color
+    ) -> some View {
+
+        HStack(alignment: .top, spacing: 12) {
+
+            Image(systemName: icon)
+                .font(.system(size: 18))
+                .foregroundColor(color)
+                .frame(width: 25)
+
+            VStack(alignment: .leading, spacing: 3) {
+
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundColor(primaryText)
+
+                Text(detail)
+                    .font(.caption)
+                    .foregroundColor(secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Spacer()
         }
     }
 
     // MARK: - Loading Screen
 
-    private var loadingView: some View {
+    private var loadingScreen: some View {
 
-        VStack(spacing: 22) {
+        VStack(spacing: 25) {
 
-            ProgressView()
-                .tint(.purple)
-                .scaleEffect(2)
+            Spacer()
 
-            Text("Loading questions...")
+            ZStack {
+
+                Circle()
+                    .stroke(neonBlue.opacity(0.15), lineWidth: 8)
+                    .frame(width: 100, height: 100)
+
+                ProgressView()
+                    .progressViewStyle(
+                        CircularProgressViewStyle(tint: neonBlue)
+                    )
+                    .scaleEffect(2)
+            }
+
+            Text("Preparing Your Quiz...")
                 .font(.title2.bold())
-                .foregroundColor(primaryTextColor)
+                .foregroundColor(primaryText)
 
-            Text("Preparing your Quiz Rush")
+            Text("Getting 10 questions ready for you.")
                 .font(.subheadline)
-                .foregroundColor(secondaryTextColor)
+                .foregroundColor(secondaryText)
+
+            Spacer()
         }
+        .frame(maxWidth: .infinity)
     }
 
     // MARK: - Error Screen
 
-    private func errorView(_ message: String) -> some View {
+    private var errorScreen: some View {
 
         VStack(spacing: 22) {
+
+            Spacer()
 
             Image(systemName: "wifi.exclamationmark")
-                .font(.system(size: 55))
-                .foregroundColor(.red)
+                .font(.system(size: 60))
+                .foregroundColor(neonPink)
+                .shadow(color: neonPink.opacity(0.4), radius: 15)
 
-            Text("Oops!")
-                .font(.largeTitle.bold())
-                .foregroundColor(primaryTextColor)
-
-            Text(message)
-                .font(.body)
-                .foregroundColor(secondaryTextColor)
+            Text("Unable to Load Questions")
+                .font(.title2.bold())
+                .foregroundColor(primaryText)
                 .multilineTextAlignment(.center)
-                .padding(.horizontal, 25)
 
+            Text(viewModel.errorMessage)
+                .font(.subheadline)
+                .foregroundColor(secondaryText)
+                .multilineTextAlignment(.center)
+
+            // Try the API again.
             Button {
-                Task {
-                    await viewModel.load()
-                }
+                viewModel.startQuiz()
             } label: {
 
-                Text("Try Again")
+                Label("Try Again", systemImage: "arrow.clockwise")
                     .font(.headline)
                     .foregroundColor(.white)
-                    .padding()
                     .frame(maxWidth: .infinity)
-                    .background(Color.purple)
-                    .cornerRadius(15)
+                    .padding()
+                    .background(
+                        LinearGradient(
+                            colors: [neonBlue, neonPurple],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        ),
+                        in: RoundedRectangle(cornerRadius: 16)
+                    )
             }
-            .padding(.horizontal, 30)
+            .buttonStyle(Quiz3DButtonStyle())
+
+            // Use saved questions if available.
+            if viewModel.canUseCachedQuestions {
+
+                Button {
+                    viewModel.loadCachedQuestions()
+                } label: {
+
+                    Label(
+                        "Play Saved Questions Offline",
+                        systemImage: "internaldrive.fill"
+                    )
+                    .font(.headline)
+                    .foregroundColor(neonGreen)
+                    .frame(maxWidth: .infinity)
+                    .padding()
+                    .background(
+                        neonGreen.opacity(0.12),
+                        in: RoundedRectangle(cornerRadius: 16)
+                    )
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 16)
+                            .stroke(neonGreen.opacity(0.4), lineWidth: 1)
+                    }
+                }
+                .buttonStyle(Quiz3DButtonStyle())
+            }
+
+            Button("Back to Setup") {
+                viewModel.playAgain()
+            }
+            .foregroundColor(secondaryText)
+            .padding(.top, 5)
+
+            Spacer()
         }
-        .padding()
+        .frame(maxWidth: .infinity)
     }
 
-    // MARK: - Main Quiz Content
+    // MARK: - Game Screen
 
-    private var quizContent: some View {
+    private var gameScreen: some View {
 
-        VStack(spacing: 22) {
+        ScrollView(showsIndicators: false) {
 
-            HStack {
+            VStack(spacing: 20) {
 
-                Text("⚡ Quiz Rush")
-                    .font(.largeTitle.bold())
-                    .foregroundColor(primaryTextColor)
+                header
 
-                Spacer()
+                // Score and question information.
+                HStack(spacing: 12) {
 
-                Text(
-                    "Q \(viewModel.currentIndex + 1) of \(viewModel.questions.count)"
-                )
-                .font(.subheadline.bold())
-                .foregroundColor(secondaryTextColor)
-            }
-
-            // Score and Streak
-
-            HStack(spacing: 15) {
-
-                statCard(
-                    title: "SCORE",
-                    value: "\(viewModel.score)",
-                    icon: "star.fill",
-                    color: .yellow
-                )
-
-                statCard(
-                    title: "STREAK",
-                    value: "\(viewModel.streak)",
-                    icon: "flame.fill",
-                    color: .orange
-                )
-            }
-
-            // Progress
-
-            VStack(alignment: .leading, spacing: 8) {
-
-                ProgressView(value: viewModel.progress)
-                    .tint(.purple)
-
-                Text(
-                    "\(viewModel.currentIndex + 1) OF \(viewModel.questions.count) QUESTIONS"
-                )
-                .font(.caption2.bold())
-                .tracking(1)
-                .foregroundColor(secondaryTextColor)
-            }
-
-            // Question
-
-            if let question = viewModel.currentQuestion {
-
-                Text(question.category.decodedHTML.uppercased())
-                    .font(.caption.bold())
-                    .tracking(1.5)
-                    .foregroundColor(.purple)
-                    .frame(
-                        maxWidth: .infinity,
-                        alignment: .leading
+                    gameStatCard(
+                        title: "SCORE",
+                        value: "\(viewModel.score)",
+                        icon: "star.fill",
+                        color: neonBlue
                     )
 
-                Text(question.question.decodedHTML)
-                    .font(.title2.bold())
-                    .foregroundColor(primaryTextColor)
-                    .frame(
-                        maxWidth: .infinity,
-                        alignment: .leading
+                    gameStatCard(
+                        title: "STREAK",
+                        value: "\(viewModel.streak)",
+                        icon: "flame.fill",
+                        color: neonPink
                     )
-                    .fixedSize(
-                        horizontal: false,
-                        vertical: true
+
+                    gameStatCard(
+                        title: "QUESTION",
+                        value: "\(viewModel.questionNumber)/10",
+                        icon: "questionmark.circle.fill",
+                        color: neonPurple
                     )
-                    .padding(.vertical, 8)
+                }
 
-                // Answer Buttons
+                // Round progress bar.
+                VStack(alignment: .leading, spacing: 8) {
 
-                VStack(spacing: 13) {
+                    HStack {
 
-                    ForEach(question.allAnswers, id: \.self) { answer in
+                        Text("ROUND PROGRESS")
+                            .font(.caption.weight(.heavy))
+                            .foregroundColor(secondaryText)
 
-                        Button {
+                        Spacer()
 
-                            viewModel.answerQuestion(answer)
+                        Text("\(Int(viewModel.progress * 100))%")
+                            .font(.caption.bold())
+                            .foregroundColor(neonBlue)
+                    }
 
-                        } label: {
+                    ProgressView(value: viewModel.progress)
+                        .tint(neonBlue)
+                }
 
-                            HStack {
+                // Countdown timer.
+                timerCard
 
-                                Text(answer.decodedHTML)
-                                    .font(.headline)
-                                    .multilineTextAlignment(.leading)
+                // Question.
+                if let question = viewModel.currentQuestion {
 
-                                Spacer()
+                    glassCard {
 
-                                if viewModel.selectedAnswer == answer {
+                        VStack(spacing: 14) {
 
-                                    Image(
-                                        systemName: viewModel.isCorrect == true
-                                        ? "checkmark.circle.fill"
-                                        : "xmark.circle.fill"
-                                    )
-                                    .font(.title3)
-                                }
-                            }
-                            .foregroundColor(answerTextColor)
-                            .padding(18)
-                            .frame(maxWidth: .infinity)
-                            .background(answerColor(answer))
-                            .cornerRadius(15)
-                            .overlay {
+                            Text(question.category.uppercased())
+                                .font(.caption.weight(.heavy))
+                                .tracking(1.2)
+                                .foregroundColor(neonBlue)
+                                .multilineTextAlignment(.center)
 
-                                RoundedRectangle(cornerRadius: 15)
-                                    .stroke(
-                                        isDarkMode
-                                        ? Color.white.opacity(0.10)
-                                        : Color.black.opacity(0.10),
-                                        lineWidth: 1
-                                    )
-                            }
+                            Text(question.difficulty.capitalized)
+                                .font(.caption.weight(.semibold))
+                                .foregroundColor(secondaryText)
+
+                            Text(question.question)
+                                .font(.system(
+                                    size: 21,
+                                    weight: .bold,
+                                    design: .rounded
+                                ))
+                                .foregroundColor(primaryText)
+                                .multilineTextAlignment(.center)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .padding(.vertical, 12)
                         }
-                        .buttonStyle(.plain)
-                        .disabled(viewModel.selectedAnswer != nil)
+                        .frame(maxWidth: .infinity)
+                    }
+
+                    // Answer buttons.
+                    VStack(spacing: 12) {
+
+                        ForEach(question.answers, id: \.self) { answer in
+
+                            answerButton(
+                                answer: answer,
+                                question: question
+                            )
+                        }
+                    }
+
+                    // Answer feedback.
+                    if !viewModel.feedbackMessage.isEmpty {
+
+                        Text(viewModel.feedbackMessage)
+                            .font(.subheadline.weight(.heavy))
+                            .foregroundColor(
+                                viewModel.lastAnswerWasCorrect
+                                ? neonGreen
+                                : neonPink
+                            )
+                            .multilineTextAlignment(.center)
+                            .padding(.vertical, 8)
+                            .transition(.scale.combined(with: .opacity))
                     }
                 }
 
-                // Answer Feedback
-
-                if let correct = viewModel.isCorrect {
-
-                    Text(
-                        correct
-                        ? "🎉 Correct! Great job!"
-                        : "❌ Incorrect! Keep going!"
-                    )
-                    .font(.headline)
-                    .foregroundColor(correct ? .green : .red)
-                    .padding(.top, 5)
-                }
+                Spacer(minLength: 20)
             }
-
-            Spacer(minLength: 0)
+            .padding(.top, 10)
         }
-        .padding(22)
+        .animation(.spring(response: 0.35, dampingFraction: 0.8), value: viewModel.currentQuestionIndex)
     }
 
-    // MARK: - Answer Colors
+    // MARK: - Game Stat Card
 
-    private func answerColor(_ answer: String) -> Color {
-
-        guard viewModel.selectedAnswer != nil else {
-            return isDarkMode
-            ? Color.white.opacity(0.10)
-            : Color.black.opacity(0.06)
-        }
-
-        if answer == viewModel.currentQuestion?.correct_answer {
-            return Color.green.opacity(0.75)
-        }
-
-        if answer == viewModel.selectedAnswer {
-            return Color.red.opacity(0.75)
-        }
-
-        return isDarkMode
-        ? Color.white.opacity(0.07)
-        : Color.black.opacity(0.04)
-    }
-
-    // MARK: - Statistics Cards
-
-    private func statCard(
+    private func gameStatCard(
         title: String,
         value: String,
         icon: String,
         color: Color
     ) -> some View {
 
-        VStack(spacing: 9) {
+        VStack(spacing: 8) {
 
             Image(systemName: icon)
-                .font(.title3)
+                .font(.system(size: 17, weight: .bold))
                 .foregroundColor(color)
 
             Text(value)
-                .font(.title.bold())
-                .foregroundColor(primaryTextColor)
+                .font(.system(size: 21, weight: .black, design: .rounded))
+                .foregroundColor(primaryText)
+                .contentTransition(.numericText())
 
             Text(title)
-                .font(.caption.bold())
-                .foregroundColor(secondaryTextColor)
+                .font(.system(size: 9, weight: .heavy))
+                .tracking(1)
+                .foregroundColor(secondaryText)
         }
         .frame(maxWidth: .infinity)
-        .padding(16)
-        .background(cardBackgroundColor)
-        .cornerRadius(15)
+        .padding(.vertical, 14)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18))
+        .overlay {
+            RoundedRectangle(cornerRadius: 18)
+                .stroke(color.opacity(0.25), lineWidth: 1)
+        }
+    }
+
+    // MARK: - Timer Card
+
+    private var timerCard: some View {
+
+        glassCard {
+
+            VStack(spacing: 12) {
+
+                HStack {
+
+                    Label("TIME LEFT", systemImage: "clock.fill")
+                        .font(.caption.weight(.heavy))
+                        .foregroundColor(secondaryText)
+
+                    Spacer()
+
+                    Text("\(viewModel.timeRemaining) SECONDS")
+                        .font(.system(size: 17, weight: .black, design: .rounded))
+                        .foregroundColor(
+                            viewModel.timeRemaining <= 10
+                            ? .red
+                            : neonGreen
+                        )
+                        .contentTransition(.numericText())
+                }
+
+                // Countdown progress.
+                GeometryReader { geometry in
+
+                    ZStack(alignment: .leading) {
+
+                        Capsule()
+                            .fill(
+                                isDarkMode
+                                ? Color.white.opacity(0.10)
+                                : Color.black.opacity(0.07)
+                            )
+
+                        Capsule()
+                            .fill(
+                                LinearGradient(
+                                    colors: viewModel.timeRemaining <= 10
+                                    ? [.red, .orange]
+                                    : [neonBlue, neonGreen],
+                                    startPoint: .leading,
+                                    endPoint: .trailing
+                                )
+                            )
+                            .frame(
+                                width: geometry.size.width * viewModel.timerProgress
+                            )
+                    }
+                }
+                .frame(height: 12)
+                .animation(.linear(duration: 0.25), value: viewModel.timeRemaining)
+            }
+        }
+    }
+
+    // MARK: - Answer Button
+
+    private func answerButton(
+        answer: String,
+        question: TriviaQuestion
+    ) -> some View {
+
+        let isSelected = viewModel.selectedAnswer == answer
+        let isCorrectAnswer = answer == question.correctAnswer
+
+        let buttonColor: Color = {
+
+            if viewModel.isAnswerLocked {
+
+                if isCorrectAnswer {
+                    return neonGreen
+                }
+
+                if isSelected {
+                    return .red
+                }
+            }
+
+            return neonBlue
+        }()
+
+        return Button {
+
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
+                viewModel.selectAnswer(answer)
+            }
+
+        } label: {
+
+            HStack(spacing: 12) {
+
+                Image(systemName: answerIcon(
+                    answer: answer,
+                    question: question
+                ))
+                .font(.system(size: 17, weight: .bold))
+                .foregroundColor(buttonColor)
+
+                Text(answer)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundColor(primaryText)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Spacer(minLength: 5)
+
+                if viewModel.isAnswerLocked && isCorrectAnswer {
+
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundColor(neonGreen)
+
+                } else if viewModel.isAnswerLocked && isSelected && !isCorrectAnswer {
+
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundColor(.red)
+                }
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+
+                RoundedRectangle(cornerRadius: 18)
+                    .fill(.ultraThinMaterial)
+                    .overlay {
+
+                        RoundedRectangle(cornerRadius: 18)
+                            .stroke(
+                                buttonColor.opacity(
+                                    isSelected || (viewModel.isAnswerLocked && isCorrectAnswer)
+                                    ? 0.9
+                                    : 0.25
+                                ),
+                                lineWidth: 1.5
+                            )
+                    }
+                    .shadow(
+                        color: buttonColor.opacity(
+                            isSelected ? 0.25 : 0.08
+                        ),
+                        radius: 10
+                    )
+            }
+        }
+        .buttonStyle(Quiz3DButtonStyle())
+        .disabled(viewModel.isAnswerLocked)
+    }
+
+    // MARK: - Answer Icons
+
+    private func answerIcon(
+        answer: String,
+        question: TriviaQuestion
+    ) -> String {
+
+        if viewModel.isAnswerLocked && answer == question.correctAnswer {
+            return "checkmark.circle.fill"
+        }
+
+        if viewModel.isAnswerLocked && answer == viewModel.selectedAnswer {
+            return "xmark.circle.fill"
+        }
+
+        return "circle"
     }
 
     // MARK: - Result Screen
 
-    private var resultView: some View {
+    private var resultScreen: some View {
 
-        VStack(spacing: 25) {
+        ScrollView(showsIndicators: false) {
 
-            Image(systemName: "trophy.fill")
-                .font(.system(size: 75))
-                .foregroundColor(.yellow)
+            VStack(spacing: 24) {
 
-            Text("Quiz Completed!")
-                .font(.largeTitle.bold())
-                .foregroundColor(primaryTextColor)
+                header
 
-            Text("YOUR FINAL SCORE")
-                .font(.caption.bold())
-                .tracking(2)
-                .foregroundColor(secondaryTextColor)
+                glassCard {
 
-            Text("\(viewModel.score)")
-                .font(.system(size: 60, weight: .black))
-                .foregroundColor(.yellow)
+                    VStack(spacing: 15) {
 
-            Text(
-                "You answered all \(viewModel.questions.count) questions!"
-            )
-            .foregroundColor(primaryTextColor)
+                        Image(systemName: "trophy.fill")
+                            .font(.system(size: 75))
+                            .foregroundStyle(
+                                LinearGradient(
+                                    colors: [.yellow, .orange],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                            )
+                            .shadow(color: .orange.opacity(0.4), radius: 18)
 
-            Button {
+                        Text("QUIZ COMPLETED!")
+                            .font(.system(size: 24, weight: .black, design: .rounded))
+                            .foregroundColor(primaryText)
 
-                Task {
-                    await viewModel.load()
+                        Text("Great job! Here are your results.")
+                            .font(.subheadline)
+                            .foregroundColor(secondaryText)
+
+                        Text("\(viewModel.score)")
+                            .font(.system(size: 58, weight: .black, design: .rounded))
+                            .foregroundStyle(
+                                LinearGradient(
+                                    colors: [neonBlue, neonPurple],
+                                    startPoint: .leading,
+                                    endPoint: .trailing
+                                )
+                            )
+
+                        Text("TOTAL POINTS")
+                            .font(.caption.weight(.heavy))
+                            .tracking(2)
+                            .foregroundColor(secondaryText)
+                    }
+                    .frame(maxWidth: .infinity)
                 }
 
-            } label: {
+                // Result statistics.
+                HStack(spacing: 12) {
 
-                HStack {
+                    resultStat(
+                        title: "CORRECT",
+                        value: "\(viewModel.correctAnswers)",
+                        icon: "checkmark.circle.fill",
+                        color: neonGreen
+                    )
 
-                    Image(systemName: "arrow.clockwise")
+                    resultStat(
+                        title: "WRONG",
+                        value: "\(viewModel.wrongAnswers)",
+                        icon: "xmark.circle.fill",
+                        color: .red
+                    )
 
-                    Text("Play Again")
+                    resultStat(
+                        title: "BEST STREAK",
+                        value: "\(viewModel.bestStreak)",
+                        icon: "flame.fill",
+                        color: neonPink
+                    )
                 }
-                .font(.headline)
-                .foregroundColor(.white)
-                .padding()
-                .frame(maxWidth: .infinity)
-                .background(Color.purple)
-                .cornerRadius(15)
+
+                // Accuracy calculation.
+                glassCard {
+
+                    VStack(spacing: 10) {
+
+                        Text("YOUR ACCURACY")
+                            .font(.caption.weight(.heavy))
+                            .tracking(1.5)
+                            .foregroundColor(secondaryText)
+
+                        Text(
+                            "\(Int(Double(viewModel.correctAnswers) / 10.0 * 100))%"
+                        )
+                        .font(.system(size: 36, weight: .black, design: .rounded))
+                        .foregroundColor(neonGreen)
+
+                        ProgressView(
+                            value: Double(viewModel.correctAnswers) / 10.0
+                        )
+                        .tint(neonGreen)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+
+                // Return to setup.
+                Button {
+
+                    viewModel.playAgain()
+
+                } label: {
+
+                    HStack {
+
+                        Image(systemName: "arrow.clockwise")
+
+                        Text("PLAY AGAIN")
+                    }
+                    .font(.system(size: 17, weight: .heavy, design: .rounded))
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 19)
+                    .background(
+                        LinearGradient(
+                            colors: [neonBlue, neonPurple],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        ),
+                        in: RoundedRectangle(cornerRadius: 20)
+                    )
+                    .shadow(color: neonBlue.opacity(0.4), radius: 15, y: 8)
+                }
+                .buttonStyle(Quiz3DButtonStyle())
+
+                Spacer(minLength: 20)
             }
-            .padding(.horizontal, 30)
+            .padding(.top, 10)
         }
-        .padding()
+    }
+
+    // MARK: - Result Statistic
+
+    private func resultStat(
+        title: String,
+        value: String,
+        icon: String,
+        color: Color
+    ) -> some View {
+
+        VStack(spacing: 8) {
+
+            Image(systemName: icon)
+                .font(.system(size: 20))
+                .foregroundColor(color)
+
+            Text(value)
+                .font(.system(size: 25, weight: .black, design: .rounded))
+                .foregroundColor(primaryText)
+
+            Text(title)
+                .font(.system(size: 9, weight: .heavy))
+                .tracking(0.5)
+                .foregroundColor(secondaryText)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 17)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18))
+        .overlay {
+            RoundedRectangle(cornerRadius: 18)
+                .stroke(color.opacity(0.25), lineWidth: 1)
+        }
     }
 }
 
-// MARK: - Lightweight HTML Decoder
+// MARK: - 3D Button Animation
 
-extension String {
+struct Quiz3DButtonStyle: ButtonStyle {
 
-    var decodedHTML: String {
+    func makeBody(configuration: Configuration) -> some View {
 
-        let entities: [String: String] = [
-            "&quot;": "\"",
-            "&apos;": "'",
-            "&#39;": "'",
-            "&amp;": "&",
-            "&lt;": "<",
-            "&gt;": ">",
-            "&nbsp;": " ",
-            "&ldquo;": "\"",
-            "&rdquo;": "\"",
-            "&lsquo;": "'",
-            "&rsquo;": "'",
-            "&mdash;": "—",
-            "&ndash;": "–",
-            "&hellip;": "…"
-        ]
+        configuration.label
 
-        var result = self
+            // Slightly shrink the button when pressed.
+            .scaleEffect(configuration.isPressed ? 0.96 : 1.0)
 
-        for (entity, replacement) in entities {
-            result = result.replacingOccurrences(
-                of: entity,
-                with: replacement
+            // Add a 3D rotation effect.
+            .rotation3DEffect(
+                .degrees(configuration.isPressed ? 3 : 0),
+                axis: (x: 1, y: 0, z: 0)
             )
-        }
 
-        // Decode numeric HTML entities.
-
-        let pattern = "&#(?:x([0-9a-fA-F]+)|([0-9]+));"
-
-        guard let regex = try? NSRegularExpression(
-            pattern: pattern
-        ) else {
-            return result
-        }
-
-        let nsString = result as NSString
-
-        let matches = regex.matches(
-            in: result,
-            range: NSRange(
-                location: 0,
-                length: nsString.length
+            // Animate the button movement.
+            .animation(
+                .spring(response: 0.25, dampingFraction: 0.55),
+                value: configuration.isPressed
             )
-        )
+    }
+}
 
-        for match in matches.reversed() {
+// MARK: - Preview
 
-            let numberString: String
-            let radix: Int
-
-            if match.range(at: 1).location != NSNotFound {
-
-                numberString = nsString.substring(
-                    with: match.range(at: 1)
-                )
-
-                radix = 16
-
-            } else {
-
-                numberString = nsString.substring(
-                    with: match.range(at: 2)
-                )
-
-                radix = 10
-            }
-
-            if let number = UInt32(
-                numberString,
-                radix: radix
-            ), let scalar = UnicodeScalar(number) {
-
-                result = (result as NSString).replacingCharacters(
-                    in: match.range,
-                    with: String(scalar)
-                )
-            }
-        }
-
-        return result
+#Preview {
+    NavigationStack {
+        QuizRushView(isDarkMode: true)
     }
 }
