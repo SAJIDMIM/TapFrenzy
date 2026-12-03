@@ -206,7 +206,7 @@ struct HomeView: View {
             }
             .buttonStyle(.plain)
 
-            NavigationLink(destination: LightItUpView()) {
+            NavigationLink(destination: LightItUpView(isDarkMode: isDarkMode)) {
                 Neon3DGameCard(
                     title: "Light It Up",
                     subtitle: "Think fast. Remember more.",
