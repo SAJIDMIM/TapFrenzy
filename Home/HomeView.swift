@@ -4,18 +4,13 @@ import SwiftUI
 struct HomeView: View {
 
     @AppStorage("isDarkMode") private var isDarkMode = true
-
     @State private var animate = false
     @State private var showContent = false
 
-    private var accent: Color {
-        Color(red: 0.30, green: 0.65, blue: 1.0)
-    }
-
     private var background: Color {
         isDarkMode
-        ? Color(red: 0.035, green: 0.045, blue: 0.09)
-        : Color(red: 0.95, green: 0.96, blue: 1.0)
+        ? Color(red: 0.025, green: 0.035, blue: 0.08)
+        : Color(red: 0.94, green: 0.96, blue: 1.0)
     }
 
     private var foreground: Color {
@@ -23,168 +18,121 @@ struct HomeView: View {
     }
 
     var body: some View {
-
         NavigationStack {
-
             ZStack {
+                background.ignoresSafeArea()
 
-                // MARK: Background
-
-                background
-                    .ignoresSafeArea()
-
-                // MARK: Ambient Lighting
-
+                // Ambient neon lighting
                 Circle()
-                    .fill(Color.blue.opacity(isDarkMode ? 0.20 : 0.10))
+                    .fill(Color.blue.opacity(isDarkMode ? 0.22 : 0.10))
                     .frame(width: 280, height: 280)
                     .blur(radius: 100)
                     .offset(x: -150, y: -300)
                     .scaleEffect(animate ? 1.2 : 0.8)
 
                 Circle()
-                    .fill(Color.purple.opacity(isDarkMode ? 0.16 : 0.08))
-                    .frame(width: 250, height: 250)
+                    .fill(Color.purple.opacity(isDarkMode ? 0.18 : 0.09))
+                    .frame(width: 260, height: 260)
                     .blur(radius: 100)
-                    .offset(x: 160, y: 200)
+                    .offset(x: 160, y: 250)
                     .scaleEffect(animate ? 0.8 : 1.2)
 
-                // MARK: Main Layout
-
                 VStack(spacing: 0) {
-
                     header
 
                     ScrollView(showsIndicators: false) {
-
                         VStack(alignment: .leading, spacing: 28) {
-
                             heroSection
-
                             sectionHeader
-
                             gameCards
-
                             bottomSection
                         }
-                        .padding(.horizontal, 24)
-                        .padding(.top, 35)
+                        .padding(.horizontal, 22)
+                        .padding(.top, 30)
                         .padding(.bottom, 30)
                     }
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
             .preferredColorScheme(isDarkMode ? .dark : .light)
-
-            // MARK: Initial Animations
-
             .onAppear {
+                withAnimation(
+                    .easeInOut(duration: 5)
+                    .repeatForever(autoreverses: true)
+                ) {
+                    animate = true
+                }
 
-                DispatchQueue.main.async {
-
-                    withAnimation(
-                        .easeInOut(duration: 5)
-                        .repeatForever(autoreverses: true)
-                    ) {
-                        animate = true
-                    }
-
-                    withAnimation(
-                        .spring(duration: 0.8).delay(0.15)
-                    ) {
-                        showContent = true
-                    }
+                withAnimation(.spring().delay(0.2)) {
+                    showContent = true
                 }
             }
         }
         .preferredColorScheme(isDarkMode ? .dark : .light)
     }
 
-    // MARK: Header
+    // MARK: - Header
 
     private var header: some View {
+        HStack(spacing: 12) {
 
-        HStack {
+            // YOUR ASSETS LOGO
+            Image("TapFrenzy")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 52, height: 52)
+                .clipShape(RoundedRectangle(cornerRadius: 13))
+                .shadow(
+                    color: .cyan.opacity(0.6),
+                    radius: isDarkMode ? 14 : 7
+                )
 
-            HStack(spacing: 11) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("TAPFRENZY")
+                    .font(.system(size: 17, weight: .black))
+                    .tracking(2)
+                    .foregroundColor(foreground)
 
-                ZStack {
-
-                    RoundedRectangle(cornerRadius: 13)
-                        .fill(
-                            LinearGradient(
-                                colors: [.blue, .purple],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .frame(width: 42, height: 42)
-
-                    Image(systemName: "gamecontroller.fill")
-                        .font(.system(size: 19, weight: .bold))
-                        .foregroundColor(.white)
-                }
-
-                VStack(alignment: .leading, spacing: 3) {
-
-                    Text("NEXUS")
-                        .font(.system(size: 16, weight: .black))
-                        .tracking(2)
-                        .foregroundColor(foreground)
-
-                    Text("GAMING STUDIO")
-                        .font(.system(size: 8, weight: .bold))
-                        .tracking(2)
-                        .foregroundColor(foreground.opacity(0.45))
-                }
+                Text("GAMING STUDIO")
+                    .font(.system(size: 8, weight: .bold))
+                    .tracking(2)
+                    .foregroundColor(foreground.opacity(0.5))
             }
 
             Spacer()
 
-            // MARK: Dark / Light Mode Button
-
+            // Light / Dark mode button
             Button {
-
-                withAnimation(.spring(duration: 0.4)) {
+                withAnimation(.spring()) {
                     isDarkMode.toggle()
                 }
-
             } label: {
-
-                Image(systemName: isDarkMode
-                      ? "sun.max.fill"
-                      : "moon.fill")
+                Image(systemName: isDarkMode ? "sun.max.fill" : "moon.fill")
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundColor(isDarkMode ? .yellow : .indigo)
                     .frame(width: 45, height: 45)
                     .background(.ultraThinMaterial)
                     .clipShape(Circle())
                     .overlay {
-
                         Circle()
-                            .stroke(
-                                foreground.opacity(0.12),
-                                lineWidth: 1
-                            )
+                            .stroke(foreground.opacity(0.15), lineWidth: 1)
                     }
             }
             .buttonStyle(.plain)
         }
-        .padding(.horizontal, 24)
+        .padding(.horizontal, 22)
         .padding(.top, 12)
         .padding(.bottom, 12)
     }
 
-    // MARK: Hero Section
+    // MARK: - Hero Section
 
     private var heroSection: some View {
-
         VStack(alignment: .leading, spacing: 14) {
 
             HStack(spacing: 7) {
-
                 Circle()
-                    .fill(Color.green)
+                    .fill(.green)
                     .frame(width: 7, height: 7)
 
                 Text("YOUR GAMING DESTINATION")
@@ -198,35 +146,31 @@ struct HomeView: View {
                 .foregroundStyle(
                     LinearGradient(
                         colors: isDarkMode
-                        ? [.white, Color.cyan.opacity(0.85)]
-                        : [Color.black, Color.blue],
+                        ? [.white, .cyan]
+                        : [.black, .blue],
                         startPoint: .leading,
                         endPoint: .trailing
                     )
                 )
-                .fixedSize(horizontal: false, vertical: true)
 
             Text("Choose your challenge and discover\nwhat you are capable of.")
-                .font(.system(size: 14, weight: .regular))
+                .font(.system(size: 14))
                 .lineSpacing(5)
-                .foregroundColor(foreground.opacity(0.55))
+                .foregroundColor(foreground.opacity(0.6))
         }
         .offset(y: showContent ? 0 : 20)
         .opacity(showContent ? 1 : 0)
     }
 
-    // MARK: Section Header
+    // MARK: - Section Header
 
     private var sectionHeader: some View {
-
         HStack {
-
             VStack(alignment: .leading, spacing: 5) {
-
-                Text("EXPLORE GAMES")
+                Text("3D CHALLENGE MODE")
                     .font(.system(size: 11, weight: .bold))
                     .tracking(2)
-                    .foregroundColor(accent)
+                    .foregroundColor(.cyan)
 
                 Text("Choose your adventure")
                     .font(.system(size: 20, weight: .bold))
@@ -242,60 +186,50 @@ struct HomeView: View {
         }
     }
 
-    // MARK: Game Cards
+    // MARK: - Game Cards
 
     private var gameCards: some View {
+        VStack(spacing: 22) {
 
-        VStack(spacing: 18) {
-
-            // GAME 1: TAP FRENZY
-
-            NavigationLink(destination: ContentView()) {
-
-                ProfessionalGameCard(
+            NavigationLink(destination: ContentView(isDarkMode: isDarkMode)) {
+                Neon3DGameCard(
                     title: "Tap Frenzy",
                     subtitle: "Speed. Focus. Reaction.",
                     category: "REFLEX CHALLENGE",
                     icon: "hand.tap.fill",
                     colors: [
                         Color(red: 0.05, green: 0.55, blue: 0.95),
-                        Color(red: 0.20, green: 0.30, blue: 0.85)
+                        Color(red: 0.20, green: 0.25, blue: 0.80)
                     ],
                     isDarkMode: isDarkMode
                 )
             }
             .buttonStyle(.plain)
 
-            // GAME 2: LIGHT IT UP
-
             NavigationLink(destination: LightItUpView()) {
-
-                ProfessionalGameCard(
+                Neon3DGameCard(
                     title: "Light It Up",
                     subtitle: "Think fast. Remember more.",
                     category: "MEMORY CHALLENGE",
                     icon: "lightbulb.max.fill",
                     colors: [
-                        Color(red: 0.95, green: 0.48, blue: 0.12),
-                        Color(red: 0.85, green: 0.20, blue: 0.35)
+                        Color(red: 0.95, green: 0.45, blue: 0.12),
+                        Color(red: 0.85, green: 0.15, blue: 0.35)
                     ],
                     isDarkMode: isDarkMode
                 )
             }
             .buttonStyle(.plain)
 
-            // GAME 3: QUIZ RUSH
-
-            NavigationLink(destination: QuizRushView()) {
-
-                ProfessionalGameCard(
+            NavigationLink(destination: QuizRushView(isDarkMode: isDarkMode)) {
+                Neon3DGameCard(
                     title: "Quiz Rush",
                     subtitle: "Test knowledge. Beat the clock.",
                     category: "QUIZ CHALLENGE",
                     icon: "brain.head.profile",
                     colors: [
                         Color(red: 0.55, green: 0.25, blue: 0.95),
-                        Color(red: 0.35, green: 0.12, blue: 0.70)
+                        Color(red: 0.30, green: 0.10, blue: 0.70)
                     ],
                     isDarkMode: isDarkMode
                 )
@@ -306,40 +240,37 @@ struct HomeView: View {
         .opacity(showContent ? 1 : 0)
     }
 
-    // MARK: Footer
+    // MARK: - Footer
 
     private var bottomSection: some View {
-
         VStack(spacing: 13) {
-
             Rectangle()
-                .fill(foreground.opacity(0.10))
+                .fill(foreground.opacity(0.12))
                 .frame(height: 1)
 
             HStack {
-
-                Text("NEXUS GAMING")
+                Text("TAPFRENZY GAMING")
                     .font(.system(size: 9, weight: .bold))
                     .tracking(2)
 
                 Spacer()
 
                 Image(systemName: "sparkles")
-                    .foregroundColor(accent)
+                    .foregroundColor(.cyan)
 
                 Text("MADE TO PLAY")
                     .font(.system(size: 9, weight: .bold))
                     .tracking(1)
             }
-            .foregroundColor(foreground.opacity(0.4))
+            .foregroundColor(foreground.opacity(0.45))
         }
         .padding(.top, 12)
     }
 }
 
-// MARK: - Professional Game Card
+// MARK: - 3D Neon Game Card
 
-struct ProfessionalGameCard: View {
+struct Neon3DGameCard: View {
 
     let title: String
     let subtitle: String
@@ -349,17 +280,20 @@ struct ProfessionalGameCard: View {
     let isDarkMode: Bool
 
     @State private var animateGlow = false
+    @State private var floatIcon = false
+
+    private var borderColor: Color {
+        isDarkMode ? .cyan : colors[0]
+    }
 
     var body: some View {
-
         VStack(alignment: .leading, spacing: 0) {
 
             HStack {
-
                 Text(category)
                     .font(.system(size: 9, weight: .heavy))
                     .tracking(2)
-                    .foregroundColor(.white.opacity(0.75))
+                    .foregroundColor(.white.opacity(0.85))
 
                 Spacer()
 
@@ -374,38 +308,36 @@ struct ProfessionalGameCard: View {
             Spacer(minLength: 25)
 
             HStack(alignment: .bottom) {
-
                 VStack(alignment: .leading, spacing: 8) {
-
                     Text(title)
                         .font(.system(size: 26, weight: .black, design: .rounded))
                         .foregroundColor(.white)
 
                     Text(subtitle)
                         .font(.system(size: 12, weight: .medium))
-                        .foregroundColor(.white.opacity(0.75))
+                        .foregroundColor(.white.opacity(0.8))
                 }
 
                 Spacer()
 
                 ZStack {
-
                     Circle()
                         .fill(.white.opacity(0.13))
-                        .frame(width: 75, height: 75)
+                        .frame(width: 76, height: 76)
 
                     Circle()
-                        .stroke(.white.opacity(0.35), lineWidth: 1)
-                        .frame(width: 75, height: 75)
+                        .stroke(.white.opacity(0.5), lineWidth: 1)
+                        .frame(width: 76, height: 76)
 
                     Image(systemName: icon)
                         .font(.system(size: 32, weight: .bold))
                         .foregroundColor(.white)
-                        .shadow(color: .white.opacity(0.6), radius: 12)
+                        .shadow(color: .white.opacity(0.8), radius: 12)
                 }
+                .offset(y: floatIcon ? -6 : 6)
                 .shadow(
-                    color: .white.opacity(animateGlow ? 0.25 : 0.08),
-                    radius: 18
+                    color: borderColor.opacity(0.8),
+                    radius: animateGlow ? 20 : 8
                 )
             }
         }
@@ -413,69 +345,86 @@ struct ProfessionalGameCard: View {
         .frame(maxWidth: .infinity)
         .frame(height: 180)
 
-        // MARK: Gradient Background
-
+        // Card background
         .background {
-
             RoundedRectangle(cornerRadius: 26)
                 .fill(
                     LinearGradient(
-                        colors: colors,
+                        colors: isDarkMode
+                        ? [
+                            colors[0].opacity(0.85),
+                            colors[1].opacity(0.75)
+                        ]
+                        : [
+                            colors[0],
+                            colors[1].opacity(0.9)
+                        ],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
                 )
         }
 
-        // MARK: Glowing Border
-
+        // Neon border
         .overlay {
-
             RoundedRectangle(cornerRadius: 26)
                 .stroke(
-                    .white.opacity(animateGlow ? 0.5 : 0.15),
-                    lineWidth: 1
+                    LinearGradient(
+                        colors: [
+                            borderColor.opacity(animateGlow ? 1 : 0.4),
+                            .white.opacity(0.8),
+                            borderColor.opacity(animateGlow ? 0.4 : 1)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: isDarkMode ? 2.5 : 1.5
                 )
         }
 
-        // MARK: Ambient Card Lighting
-
-        .overlay(alignment: .topTrailing) {
-
-            Circle()
-                .fill(.white.opacity(0.10))
-                .frame(width: 140, height: 140)
-                .blur(radius: 35)
-                .offset(x: 35, y: -55)
-                .allowsHitTesting(false)
+        // 3D bottom layer
+        .background(alignment: .bottom) {
+            RoundedRectangle(cornerRadius: 26)
+                .fill(colors[1].opacity(0.9))
+                .offset(y: 7)
         }
 
-        // MARK: Card Shadow
+        // 3D perspective
+        .rotation3DEffect(
+            .degrees(animateGlow ? 1.5 : -1.5),
+            axis: (x: 1, y: 0, z: 0)
+        )
 
+        // Neon shadow
         .shadow(
-            color: colors[0].opacity(animateGlow ? 0.35 : 0.15),
-            radius: animateGlow ? 22 : 10,
+            color: borderColor.opacity(
+                isDarkMode
+                ? (animateGlow ? 0.65 : 0.25)
+                : (animateGlow ? 0.35 : 0.12)
+            ),
+            radius: animateGlow ? 24 : 10,
             y: 10
         )
 
-        // MARK: Glow Animation
-
         .onAppear {
+            withAnimation(
+                .easeInOut(duration: 2.2)
+                .repeatForever(autoreverses: true)
+            ) {
+                animateGlow = true
+            }
 
-            DispatchQueue.main.async {
-
-                withAnimation(
-                    .easeInOut(duration: 2.5)
-                    .repeatForever(autoreverses: true)
-                ) {
-                    animateGlow = true
-                }
+            withAnimation(
+                .easeInOut(duration: 2)
+                .repeatForever(autoreverses: true)
+            ) {
+                floatIcon = true
             }
         }
     }
 }
 
-// MARK: Preview
+// MARK: - Preview
 
 #Preview {
     HomeView()

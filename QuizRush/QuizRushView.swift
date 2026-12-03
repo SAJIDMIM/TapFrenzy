@@ -6,13 +6,35 @@ import Foundation
 
 struct QuizRushView: View {
 
+    let isDarkMode: Bool
+
     @StateObject private var viewModel = QuizViewModel()
 
-    private let backgroundColor = Color(
-        red: 0.06,
-        green: 0.07,
-        blue: 0.15
-    )
+    // MARK: - Theme Colors
+
+    private var backgroundColor: Color {
+        isDarkMode
+        ? Color(red: 0.06, green: 0.07, blue: 0.15)
+        : Color(red: 0.96, green: 0.97, blue: 1.0)
+    }
+
+    private var primaryTextColor: Color {
+        isDarkMode ? .white : .black
+    }
+
+    private var secondaryTextColor: Color {
+        isDarkMode ? .gray : .secondary
+    }
+
+    private var cardBackgroundColor: Color {
+        isDarkMode
+        ? Color.white.opacity(0.08)
+        : Color.black.opacity(0.06)
+    }
+
+    private var answerTextColor: Color {
+        isDarkMode ? .white : .black
+    }
 
     var body: some View {
 
@@ -36,7 +58,7 @@ struct QuizRushView: View {
                 resultView
             }
         }
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(isDarkMode ? .dark : .light)
         .toolbar(.hidden, for: .navigationBar)
         .task {
             if viewModel.questions.isEmpty {
@@ -57,11 +79,11 @@ struct QuizRushView: View {
 
             Text("Loading questions...")
                 .font(.title2.bold())
-                .foregroundColor(.white)
+                .foregroundColor(primaryTextColor)
 
             Text("Preparing your Quiz Rush")
                 .font(.subheadline)
-                .foregroundColor(.gray)
+                .foregroundColor(secondaryTextColor)
         }
     }
 
@@ -77,20 +99,18 @@ struct QuizRushView: View {
 
             Text("Oops!")
                 .font(.largeTitle.bold())
-                .foregroundColor(.white)
+                .foregroundColor(primaryTextColor)
 
             Text(message)
                 .font(.body)
-                .foregroundColor(.gray)
+                .foregroundColor(secondaryTextColor)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 25)
 
             Button {
-
                 Task {
                     await viewModel.load()
                 }
-
             } label: {
 
                 Text("Try Again")
@@ -116,7 +136,7 @@ struct QuizRushView: View {
 
                 Text("⚡ Quiz Rush")
                     .font(.largeTitle.bold())
-                    .foregroundColor(.white)
+                    .foregroundColor(primaryTextColor)
 
                 Spacer()
 
@@ -124,7 +144,7 @@ struct QuizRushView: View {
                     "Q \(viewModel.currentIndex + 1) of \(viewModel.questions.count)"
                 )
                 .font(.subheadline.bold())
-                .foregroundColor(.gray)
+                .foregroundColor(secondaryTextColor)
             }
 
             // Score and Streak
@@ -158,7 +178,7 @@ struct QuizRushView: View {
                 )
                 .font(.caption2.bold())
                 .tracking(1)
-                .foregroundColor(.gray)
+                .foregroundColor(secondaryTextColor)
             }
 
             // Question
@@ -176,7 +196,7 @@ struct QuizRushView: View {
 
                 Text(question.question.decodedHTML)
                     .font(.title2.bold())
-                    .foregroundColor(.white)
+                    .foregroundColor(primaryTextColor)
                     .frame(
                         maxWidth: .infinity,
                         alignment: .leading
@@ -217,7 +237,7 @@ struct QuizRushView: View {
                                     .font(.title3)
                                 }
                             }
-                            .foregroundColor(.white)
+                            .foregroundColor(answerTextColor)
                             .padding(18)
                             .frame(maxWidth: .infinity)
                             .background(answerColor(answer))
@@ -226,7 +246,9 @@ struct QuizRushView: View {
 
                                 RoundedRectangle(cornerRadius: 15)
                                     .stroke(
-                                        Color.white.opacity(0.10),
+                                        isDarkMode
+                                        ? Color.white.opacity(0.10)
+                                        : Color.black.opacity(0.10),
                                         lineWidth: 1
                                     )
                             }
@@ -261,7 +283,9 @@ struct QuizRushView: View {
     private func answerColor(_ answer: String) -> Color {
 
         guard viewModel.selectedAnswer != nil else {
-            return Color.white.opacity(0.10)
+            return isDarkMode
+            ? Color.white.opacity(0.10)
+            : Color.black.opacity(0.06)
         }
 
         if answer == viewModel.currentQuestion?.correct_answer {
@@ -272,7 +296,9 @@ struct QuizRushView: View {
             return Color.red.opacity(0.75)
         }
 
-        return Color.white.opacity(0.07)
+        return isDarkMode
+        ? Color.white.opacity(0.07)
+        : Color.black.opacity(0.04)
     }
 
     // MARK: - Statistics Cards
@@ -292,15 +318,15 @@ struct QuizRushView: View {
 
             Text(value)
                 .font(.title.bold())
-                .foregroundColor(.white)
+                .foregroundColor(primaryTextColor)
 
             Text(title)
                 .font(.caption.bold())
-                .foregroundColor(.gray)
+                .foregroundColor(secondaryTextColor)
         }
         .frame(maxWidth: .infinity)
         .padding(16)
-        .background(Color.white.opacity(0.08))
+        .background(cardBackgroundColor)
         .cornerRadius(15)
     }
 
@@ -316,12 +342,12 @@ struct QuizRushView: View {
 
             Text("Quiz Completed!")
                 .font(.largeTitle.bold())
-                .foregroundColor(.white)
+                .foregroundColor(primaryTextColor)
 
             Text("YOUR FINAL SCORE")
                 .font(.caption.bold())
                 .tracking(2)
-                .foregroundColor(.gray)
+                .foregroundColor(secondaryTextColor)
 
             Text("\(viewModel.score)")
                 .font(.system(size: 60, weight: .black))
@@ -330,7 +356,7 @@ struct QuizRushView: View {
             Text(
                 "You answered all \(viewModel.questions.count) questions!"
             )
-            .foregroundColor(.white)
+            .foregroundColor(primaryTextColor)
 
             Button {
 

@@ -1,7 +1,8 @@
+
 import SwiftUI
 import Combine
 
-// MARK: - Game Phase 1 and first setup
+// MARK: - Game Phase
 
 enum GamePhase {
     case idle
@@ -12,6 +13,40 @@ enum GamePhase {
 // MARK: - Main Game View
 
 struct ContentView: View {
+
+    // MARK: Theme
+
+    let isDarkMode: Bool
+
+    private var backgroundColor: Color {
+        isDarkMode
+        ? Color(red: 0.035, green: 0.045, blue: 0.10)
+        : Color(red: 0.95, green: 0.97, blue: 1.0)
+    }
+
+    private var primaryTextColor: Color {
+        isDarkMode
+        ? .white
+        : Color(red: 0.10, green: 0.12, blue: 0.20)
+    }
+
+    private var secondaryTextColor: Color {
+        isDarkMode
+        ? .white.opacity(0.55)
+        : Color(red: 0.35, green: 0.38, blue: 0.48)
+    }
+
+    private var panelColor: Color {
+        isDarkMode
+        ? Color.white.opacity(0.06)
+        : Color.white.opacity(0.85)
+    }
+
+    private var panelBorderColor: Color {
+        isDarkMode
+        ? Color.white.opacity(0.08)
+        : Color.black.opacity(0.08)
+    }
 
     // MARK: Game Settings
 
@@ -50,13 +85,7 @@ struct ContentView: View {
     @AppStorage("tapFrenzyGamesPlayed")
     private var gamesPlayed: Int = 0
 
-    // MARK: Colors
-
-    private let backgroundColor = Color(
-        red: 0.035,
-        green: 0.045,
-        blue: 0.10
-    )
+    // MARK: Game Colors
 
     private let blueColor = Color(
         red: 0.10,
@@ -86,13 +115,21 @@ struct ContentView: View {
                 .ignoresSafeArea()
 
             Circle()
-                .fill(purpleColor.opacity(0.12))
+                .fill(
+                    purpleColor.opacity(
+                        isDarkMode ? 0.12 : 0.08
+                    )
+                )
                 .frame(width: 300, height: 300)
                 .blur(radius: 100)
                 .offset(x: 140, y: -300)
 
             Circle()
-                .fill(blueColor.opacity(0.12))
+                .fill(
+                    blueColor.opacity(
+                        isDarkMode ? 0.12 : 0.08
+                    )
+                )
                 .frame(width: 250, height: 250)
                 .blur(radius: 100)
                 .offset(x: -150, y: 300)
@@ -112,14 +149,12 @@ struct ContentView: View {
                 Spacer(minLength: 8)
 
                 statisticsSection
-
             }
             .padding(.horizontal, 24)
             .padding(.top, 12)
             .padding(.bottom, 15)
-
         }
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(isDarkMode ? .dark : .light)
         .onReceive(timer) { _ in
             updateGame()
         }
@@ -144,14 +179,13 @@ struct ContentView: View {
                         design: .rounded
                     ))
                     .tracking(2)
-
+                    .foregroundStyle(primaryTextColor)
             }
 
             Text("TEST YOUR SPEED. BEAT YOUR BEST.")
                 .font(.system(size: 10, weight: .semibold))
                 .tracking(2)
-                .foregroundStyle(.white.opacity(0.5))
-
+                .foregroundStyle(secondaryTextColor)
         }
         .frame(maxWidth: .infinity)
     }
@@ -167,7 +201,7 @@ struct ContentView: View {
                 Text("SCORE")
                     .font(.caption)
                     .tracking(2)
-                    .foregroundStyle(.white.opacity(0.55))
+                    .foregroundStyle(secondaryTextColor)
 
                 Text("\(score)")
                     .font(.system(
@@ -176,13 +210,12 @@ struct ContentView: View {
                         design: .rounded
                     ))
                     .contentTransition(.numericText())
-                    .foregroundStyle(.white)
-
+                    .foregroundStyle(primaryTextColor)
             }
             .frame(maxWidth: .infinity)
 
             Rectangle()
-                .fill(.white.opacity(0.12))
+                .fill(panelBorderColor)
                 .frame(width: 1, height: 55)
 
             VStack(spacing: 7) {
@@ -190,7 +223,7 @@ struct ContentView: View {
                 Text("BEST")
                     .font(.caption)
                     .tracking(2)
-                    .foregroundStyle(.white.opacity(0.55))
+                    .foregroundStyle(secondaryTextColor)
 
                 Text("\(bestScore)")
                     .font(.system(
@@ -199,17 +232,15 @@ struct ContentView: View {
                         design: .rounded
                     ))
                     .foregroundStyle(.yellow)
-
             }
             .frame(maxWidth: .infinity)
-
         }
         .padding(.vertical, 17)
-        .background(.white.opacity(0.06))
+        .background(panelColor)
         .clipShape(RoundedRectangle(cornerRadius: 22))
         .overlay {
             RoundedRectangle(cornerRadius: 22)
-                .stroke(.white.opacity(0.08), lineWidth: 1)
+                .stroke(panelBorderColor, lineWidth: 1)
         }
     }
 
@@ -224,7 +255,7 @@ struct ContentView: View {
                 Label("TIME LEFT", systemImage: "timer")
                     .font(.caption.bold())
                     .tracking(1)
-                    .foregroundStyle(.white.opacity(0.6))
+                    .foregroundStyle(secondaryTextColor)
 
                 Spacer()
 
@@ -235,7 +266,6 @@ struct ContentView: View {
                         design: .rounded
                     ))
                     .foregroundStyle(timerColor)
-
             }
 
             GeometryReader { geometry in
@@ -243,7 +273,7 @@ struct ContentView: View {
                 ZStack(alignment: .leading) {
 
                     Capsule()
-                        .fill(.white.opacity(0.10))
+                        .fill(panelBorderColor)
 
                     Capsule()
                         .fill(
@@ -257,19 +287,15 @@ struct ContentView: View {
                             )
                         )
                         .frame(
-                            width: geometry.size.width *
-                            progress
+                            width: geometry.size.width * progress
                         )
                         .animation(
                             .linear(duration: 0.1),
                             value: progress
                         )
-
                 }
-
             }
             .frame(height: 9)
-
         }
     }
 
@@ -285,7 +311,6 @@ struct ContentView: View {
     }
 
     private var progress: Double {
-
         max(0, min(1, timeRemaining / gameDuration))
     }
 
@@ -310,7 +335,7 @@ struct ContentView: View {
                     .foregroundStyle(
                         feedbackMessage.contains("TRAP")
                         ? trapColor
-                        : .white.opacity(0.85)
+                        : primaryTextColor.opacity(0.85)
                     )
                     .frame(height: 25)
 
@@ -328,12 +353,11 @@ struct ContentView: View {
                                 size: 15,
                                 weight: .bold
                             ))
-                            .foregroundStyle(.white)
-
+                            .foregroundStyle(primaryTextColor)
                     }
                     .padding(.horizontal, 18)
                     .padding(.vertical, 10)
-                    .background(.white.opacity(0.08))
+                    .background(panelColor)
                     .clipShape(Capsule())
 
                 } else {
@@ -341,12 +365,9 @@ struct ContentView: View {
                     Text("FIRST TAP STARTS THE GAME")
                         .font(.caption.bold())
                         .tracking(1)
-                        .foregroundStyle(.white.opacity(0.5))
-
+                        .foregroundStyle(secondaryTextColor)
                 }
-
             }
-
         }
         .frame(maxWidth: .infinity)
     }
@@ -418,18 +439,14 @@ struct ContentView: View {
                         design: .rounded
                     ))
                     .tracking(2)
-
                 }
                 .foregroundStyle(.white)
-
             }
             .frame(width: 250, height: 250)
             .scaleEffect(phase == .playing ? 1.0 : 0.97)
-
         }
         .buttonStyle(.plain)
         .disabled(phase == .over)
-
         .accessibilityLabel("Tap Frenzy game button")
     }
 
@@ -449,12 +466,12 @@ struct ContentView: View {
                     weight: .black,
                     design: .rounded
                 ))
-                .foregroundStyle(.white)
+                .foregroundStyle(primaryTextColor)
 
             Text("YOUR FINAL SCORE")
                 .font(.caption.bold())
                 .tracking(2)
-                .foregroundStyle(.white.opacity(0.55))
+                .foregroundStyle(secondaryTextColor)
 
             Text("\(score)")
                 .font(.system(
@@ -462,7 +479,7 @@ struct ContentView: View {
                     weight: .black,
                     design: .rounded
                 ))
-                .foregroundStyle(.white)
+                .foregroundStyle(primaryTextColor)
 
             Text("Best Score: \(bestScore)")
                 .font(.headline)
@@ -494,14 +511,11 @@ struct ContentView: View {
                     )
                 )
                 .clipShape(Capsule())
-
             }
             .buttonStyle(.plain)
-
         }
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity)
-
     }
 
     // MARK: Statistics
@@ -521,7 +535,6 @@ struct ContentView: View {
                 value: "\(bestScore)",
                 icon: "crown.fill"
             )
-
         }
     }
 
@@ -543,19 +556,21 @@ struct ContentView: View {
                     weight: .black,
                     design: .rounded
                 ))
-                .foregroundStyle(.white)
+                .foregroundStyle(primaryTextColor)
 
             Text(title)
                 .font(.system(size: 9, weight: .bold))
                 .tracking(1)
-                .foregroundStyle(.white.opacity(0.5))
-
+                .foregroundStyle(secondaryTextColor)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 15)
-        .background(.white.opacity(0.06))
+        .background(panelColor)
         .clipShape(RoundedRectangle(cornerRadius: 18))
-
+        .overlay {
+            RoundedRectangle(cornerRadius: 18)
+                .stroke(panelBorderColor, lineWidth: 1)
+        }
     }
 
     // MARK: Handle Button Tap
@@ -568,24 +583,16 @@ struct ContentView: View {
             return
         }
 
-        // Start game on first tap
-
         if phase == .idle {
-
             startGame()
-
         }
-
-        // Prevent scoring after the deadline
 
         if now >= deadline {
-
             finishGame()
             return
-
         }
 
-        // C2: Trap Colour Challenge
+        // Trap Challenge
 
         if isTrap {
 
@@ -600,7 +607,7 @@ struct ContentView: View {
 
         } else {
 
-            // C1: Combo Challenge
+            // Combo Challenge
 
             if let previousTap = lastTapDate,
                now.timeIntervalSince(previousTap) <= comboWindow {
@@ -610,7 +617,6 @@ struct ContentView: View {
             } else {
 
                 comboCount = 1
-
             }
 
             lastTapDate = now
@@ -622,19 +628,15 @@ struct ContentView: View {
             if comboCount % 5 == 0 {
 
                 score += 3
-
                 feedbackMessage = "COMBO BONUS +3!"
 
             } else {
 
                 feedbackMessage = "+1 POINT"
-
             }
 
             feedbackExpiresAt = now.addingTimeInterval(0.5)
-
         }
-
     }
 
     // MARK: Start Game
@@ -658,11 +660,8 @@ struct ContentView: View {
         feedbackMessage = "GO! GO! GO!"
 
         withAnimation(.spring()) {
-
             phase = .playing
-
         }
-
     }
 
     // MARK: Update Timer
@@ -675,20 +674,15 @@ struct ContentView: View {
 
         let now = Date()
 
-        // Update countdown
-
         timeRemaining = max(
             0,
             deadline.timeIntervalSince(now)
         )
 
-        // End game when time reaches zero
-
         if timeRemaining <= 0 {
 
             finishGame()
             return
-
         }
 
         // Change trap colour periodically
@@ -698,7 +692,6 @@ struct ContentView: View {
             isTrap = Int.random(in: 0...3) == 0
 
             nextColorChange = now.addingTimeInterval(1.2)
-
         }
 
         // Clear temporary feedback
@@ -706,9 +699,7 @@ struct ContentView: View {
         if now >= feedbackExpiresAt {
 
             feedbackMessage = "KEEP TAPPING!"
-
         }
-
     }
 
     // MARK: Finish Game
@@ -718,17 +709,12 @@ struct ContentView: View {
         timeRemaining = 0
 
         if score > bestScore {
-
             bestScore = score
-
         }
 
         withAnimation(.spring()) {
-
             phase = .over
-
         }
-
     }
 
     // MARK: Reset Game
@@ -736,31 +722,26 @@ struct ContentView: View {
     private func resetGame() {
 
         score = 0
-
         timeRemaining = gameDuration
 
         comboCount = 0
-
         lastTapDate = nil
 
         isTrap = false
 
         feedbackMessage = "Tap to start!"
 
+        feedbackExpiresAt = .distantPast
         deadline = .distantFuture
 
         withAnimation(.spring()) {
-
             phase = .idle
-
         }
-
     }
-
 }
 
 // MARK: - Preview
 
 #Preview {
-    ContentView()
+    ContentView(isDarkMode: false)
 }
